@@ -525,5 +525,89 @@ export interface FeePreviewDTO {
   netAmount: string;
 }
 
+export const AiQuerySchema = z.object({
+  conversationId: z.string().uuid().optional(),
+  question: z.string().trim().min(2).max(2000),
+  promptVersion: z.string().trim().max(32).optional(),
+});
+
+export const AiFeedbackSchema = z.object({
+  rating: z.union([z.literal(1), z.literal(-1)]),
+  comment: z.string().trim().max(500).optional(),
+});
+
+export const StartAgentWorkflowSchema = z.object({
+  workflowType: z.enum([
+    "FREEZE_WALLET",
+    "UNFREEZE_WALLET",
+    "ESCALATE_RISK_ALERT",
+    "RESOLVE_DISPUTE",
+    "PROPOSE_REFUND",
+  ]),
+  requestText: z.string().trim().min(3).max(2000),
+  targetResourceId: z.string().uuid(),
+  parameters: z.record(z.unknown()).default({}),
+  simulateTransientFailure: z.boolean().default(false),
+});
+
+export const AgentApprovalDecisionSchema = z.object({
+  decision: z.enum(["APPROVED", "REJECTED"]),
+  decisionNotes: z.string().trim().max(500).optional(),
+});
+
+export interface AiEvidenceRefDTO {
+  recordId: string;
+  recordType: string;
+  title: string;
+  score: string;
+}
+
+export interface AiMessageDTO {
+  id: string;
+  conversationId: string;
+  role: "USER" | "ASSISTANT" | "SYSTEM" | "TOOL";
+  content: string;
+  evidenceRefs: AiEvidenceRefDTO[];
+  modelProvider: string | null;
+  modelName: string | null;
+  tokenUsage: Record<string, number>;
+  latencyMs: number | null;
+  createdAt: string;
+}
+
+export interface AiConversationDTO {
+  id: string;
+  userId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messages?: AiMessageDTO[];
+}
+
+export interface AgentWorkflowDTO {
+  id: string;
+  workflowType: string;
+  initiatedByUserId: string;
+  targetResourceType: string;
+  targetResourceId: string | null;
+  currentStep: string;
+  status: string;
+  proposedAction: Record<string, unknown> | null;
+  riskSummary: string | null;
+  approvalDecision: "PENDING" | "APPROVED" | "REJECTED";
+  reviewerUserId: string | null;
+  decisionNotes: string | null;
+  errorMessage: string | null;
+  checkpointVersion: number;
+  checkpoints: Array<{
+    checkpointVersion: number;
+    stepName: string;
+    createdAt: string;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
 
 

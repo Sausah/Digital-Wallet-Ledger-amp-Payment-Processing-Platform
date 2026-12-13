@@ -4,6 +4,8 @@ import { createApp, createPgHealthCheck } from "./app";
 import { loadEnv } from "./config/env";
 import { PgDatabase } from "./core/db";
 import { createLogger } from "./core/logger";
+import { PgAiRepository } from "./modules/ai/ai.repository";
+import { HttpAiEngineClient } from "./modules/ai/ai.service";
 import { PgAuthRepository } from "./modules/auth/pg-auth.repository";
 import { PgLedgerRepository } from "./modules/ledger/pg-ledger.repository";
 import { PgOperationsRepository } from "./modules/operations/pg-operations.repository";
@@ -20,6 +22,8 @@ async function main() {
   const opsRepo = new PgOperationsRepository(db);
   const riskRepo = new PgRiskRepository(db);
   const riskClient = new HttpRiskEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
+  const aiRepo = new PgAiRepository(db);
+  const aiClient = new HttpAiEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
 
   const app = createApp({
     env,
@@ -29,6 +33,8 @@ async function main() {
     opsRepo,
     riskRepo,
     riskClient,
+    aiRepo,
+    aiClient,
     checkDatabaseReady: createPgHealthCheck(db),
     checkRedisReady: async () => {
       try {

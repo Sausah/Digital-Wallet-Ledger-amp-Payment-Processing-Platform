@@ -91,3 +91,61 @@ class RiskEvaluateResponse(BaseModel):
     should_create_alert: bool
     alert_type: str
     triggers: list[RiskTriggerDTO]
+
+
+class InlineRecordInput(BaseModel):
+    id: str
+    type: str = "FINCORE_RECORD"
+    title: str
+    snippet: str
+
+
+class AssistantQueryRequest(BaseModel):
+    user_id: str = Field(min_length=1, max_length=64)
+    role: str = Field(min_length=1, max_length=32)
+    question: str = Field(min_length=2, max_length=2000)
+    prompt_version: str | None = None
+    inline_records: list[InlineRecordInput] = Field(default_factory=list, max_length=20)
+
+
+class EvidenceRefDTO(BaseModel):
+    recordId: str
+    recordType: str
+    title: str
+    score: str
+
+
+class AssistantQueryResponse(BaseModel):
+    answer: str
+    evidence_refs: list[EvidenceRefDTO]
+    prompt_version: str
+    model_provider: str
+    model_name: str
+    token_usage: dict[str, int]
+
+
+class KnowledgeUpsertRequest(BaseModel):
+    doc_id: str = Field(min_length=1, max_length=64)
+    doc_type: Literal["POLICY", "TRANSACTION_SUMMARY", "DISPUTE_CASE", "LEDGER_GUIDE", "RISK_PLAYBOOK"]
+    owner_user_id: str | None = None
+    tenant_scope: Literal["GLOBAL", "USER_SCOPED", "STAFF_ONLY"]
+    title: str = Field(min_length=2, max_length=200)
+    content: str = Field(min_length=2, max_length=8000)
+
+
+class AgentWorkflowStartRequest(BaseModel):
+    workflow_type: str = Field(min_length=2, max_length=64)
+    initiated_by_user_id: str = Field(min_length=1, max_length=64)
+    actor_role: str = Field(min_length=1, max_length=32)
+    request_text: str = Field(min_length=3, max_length=2000)
+    target_resource_id: str | None = None
+    parameters: dict[str, object] = Field(default_factory=dict)
+    authorized_context: list[dict[str, object]] = Field(default_factory=list)
+    simulate_transient_failure: bool = False
+
+
+class AgentWorkflowDecisionRequest(BaseModel):
+    decision: Literal["APPROVED", "REJECTED"]
+    reviewer_user_id: str = Field(min_length=1, max_length=64)
+    decision_notes: str | None = None
+

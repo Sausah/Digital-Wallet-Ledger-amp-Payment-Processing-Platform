@@ -23,6 +23,7 @@ interface AuthContextValue extends SessionState {
       body?: unknown;
       reauthToken?: string | null;
       idempotencyKey?: string | null;
+      signal?: AbortSignal;
     }
   ) => Promise<T>;
 }
@@ -136,6 +137,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         body?: unknown;
         reauthToken?: string | null;
         idempotencyKey?: string | null;
+        signal?: AbortSignal;
       } = {}
     ): Promise<T> => {
       try {

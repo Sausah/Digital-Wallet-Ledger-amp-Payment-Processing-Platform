@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinCore Platform API
-  version: 0.5.0
+  version: 0.6.0
   description: >
     Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
     All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
@@ -404,6 +404,69 @@ paths:
       responses:
         "200":
           description: Alert updated
+  /ai/assistant/query:
+    post:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: Query the grounded FinCore AI Financial Assistant with RBAC/tenant isolation
+      responses:
+        "200":
+          description: Assistant response with evidence references
+  /ai/conversations:
+    get:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: List caller's AI conversations
+      responses:
+        "200":
+          description: Conversations returned
+  /ai/conversations/{conversationId}:
+    get:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: Get conversation messages and evidence references
+      responses:
+        "200":
+          description: Conversation returned
+  /ai/messages/{messageId}/feedback:
+    post:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: Record thumbs up/down user feedback on an AI message
+      responses:
+        "200":
+          description: Feedback recorded
+  /ai/agent/workflows:
+    post:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: Start stateful agentic workflow (pauses at AWAITING_APPROVAL for consequential actions)
+      responses:
+        "201":
+          description: Workflow created
+    get:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: List agentic workflows
+      responses:
+        "200":
+          description: Workflows returned
+  /ai/agent/workflows/{workflowId}/retry:
+    post:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: Retry failed agent workflow from its last checkpoint
+      responses:
+        "200":
+          description: Workflow recovered
+  /ai/agent/workflows/{workflowId}/decision:
+    post:
+      tags: [AI]
+      security: [{ BearerAuth: [] }]
+      summary: Approve or reject proposed agent action (requires X-Reauth-Token AGENT_APPROVAL)
+      responses:
+        "200":
+          description: Decision recorded and approved action executed
 components:
   securitySchemes:
     BearerAuth:

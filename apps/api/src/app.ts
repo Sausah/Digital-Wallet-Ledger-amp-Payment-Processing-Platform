@@ -11,6 +11,9 @@ import { DbProvider } from "./core/db";
 import { AppLogger } from "./core/logger";
 import { correlationIdMiddleware } from "./middleware/correlationId";
 import { errorHandlerMiddleware, notFoundMiddleware } from "./middleware/errorHandler";
+import { AiRepository, InMemoryAiRepository } from "./modules/ai/ai.repository";
+import { createAiRouter } from "./modules/ai/ai.routes";
+import { AiEngineClient, AiService, HttpAiEngineClient } from "./modules/ai/ai.service";
 import { createAuditRouter } from "./modules/audit/audit.routes";
 import { createAuthRouter } from "./modules/auth/auth.routes";
 import { AuthRepository } from "./modules/auth/auth.repository";
@@ -40,6 +43,8 @@ export interface AppDependencies {
   opsRepo: OperationsRepository;
   riskRepo?: RiskRepository;
   riskClient?: RiskEngineClient;
+  aiRepo?: AiRepository;
+  aiClient?: AiEngineClient;
   checkDatabaseReady: () => Promise<boolean>;
   checkRedisReady: () => Promise<boolean>;
 }
@@ -50,6 +55,9 @@ export function createApp(deps: AppDependencies): Express {
   const riskRepo = deps.riskRepo ?? new InMemoryRiskRepository();
   const riskClient =
     deps.riskClient ?? new HttpRiskEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
+  const aiRepo = deps.aiRepo ?? new InMemoryAiRepository();
+  const aiClient =
+    deps.aiClient ?? new HttpAiEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
 
   app.disable("x-powered-by");
   app.use(helmet());
@@ -106,6 +114,7 @@ export function createApp(deps: AppDependencies): Express {
   const transfersPaymentsService = new TransfersAndPaymentsService(ledgerRepo, opsRepo, authRepo);
   const disputesReconService = new DisputesAndReconService(ledgerRepo, opsRepo, authRepo);
   const riskService = new RiskService(riskRepo, authRepo, riskClient);
+  const aiService = new AiService(aiRepo, ledgerRepo, opsRepo, riskRepo, authRepo, aiClient);
 
   const v1 = express.Router();
 
@@ -158,6 +167,7 @@ export function createApp(deps: AppDependencies): Express {
   v1.use("/disputes", createDisputesRouter(disputesReconService, tokenService));
   v1.use("/reconciliation", createReconciliationRouter(disputesReconService, tokenService));
   v1.use("/risk", createRiskRouter(riskService, tokenService));
+  v1.use("/ai", createAiRouter(aiService, authService, tokenService));
   v1.use("/audit-logs", createAuditRouter(authRepo, tokenService));
 
   app.use(`/api/${env.API_VERSION}`, v1);
