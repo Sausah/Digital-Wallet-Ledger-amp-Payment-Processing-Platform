@@ -9,6 +9,7 @@ import YAML from "yaml";
 import { ApiEnv } from "./config/env";
 import { DbProvider } from "./core/db";
 import { AppLogger } from "./core/logger";
+import { MetricsTracker } from "./core/metrics";
 import { correlationIdMiddleware } from "./middleware/correlationId";
 import { errorHandlerMiddleware, notFoundMiddleware } from "./middleware/errorHandler";
 import { AiRepository, InMemoryAiRepository } from "./modules/ai/ai.repository";
@@ -92,6 +93,8 @@ export function createApp(deps: AppDependencies): Express {
       },
     })
   );
+  const metrics = new MetricsTracker();
+  app.use(metrics.middleware());
   app.use(correlationIdMiddleware(logger));
 
   const globalLimiter = rateLimit({
@@ -169,6 +172,10 @@ export function createApp(deps: AppDependencies): Express {
       version: env.API_VERSION,
       timestamp: new Date().toISOString(),
     });
+  });
+
+  v1.get("/metrics", (_req: Request, res: Response) => {
+    res.status(200).json(metrics.snapshot());
   });
 
   v1.get("/ready", async (_req: Request, res: Response) => {

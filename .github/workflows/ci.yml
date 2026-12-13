@@ -1,0 +1,89 @@
+name: FinCore CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  node-workspace-ci:
+    name: Node Typecheck, Tests & Production Builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build --workspace=@fincore/shared-types
+      - run: npm run typecheck --workspace=@fincore/api
+      - run: npm run build --workspace=@fincore/api
+      - run: npm test --workspace=@fincore/api
+      - run: npm run typecheck --workspace=@fincore/web
+      - run: npm test --workspace=@fincore/web
+      - run: npm run build --workspace=@fincore/web
+
+  python-risk-ai-ci:
+    name: Python FastAPI, Decimal & AI Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r apps/risk-ai-service/requirements.txt
+      - run: ruff check apps/risk-ai-service
+      - run: pytest apps/risk-ai-service/tests -v
+
+  postgres-migrations-and-recovery:
+    name: PostgreSQL Migrations, Seeds & Backup/Restore Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: fincore_db
+          POSTGRES_USER: fincore_app
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U fincore_app -d fincore_db"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://fincore_app:ci_postgres_password@localhost:5432/fincore_db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - name: Verify backup and restore scripts
+        run: |
+          mkdir -p ./backups
+          bash db/scripts/backup.sh
+          LATEST_DUMP=$(ls -t ./backups/fincore_*.dump | head -n 1)
+          bash db/scripts/restore.sh "$LATEST_DUMP"
+          psql "$DATABASE_URL" -c "SELECT account_number, cached_balance FROM wallets ORDER BY account_number;"
+
+  docker-build-check:
+    name: Docker Multi-Service Image Build Check
+    runs-on: ubuntu-latest
+    needs: [node-workspace-ci, python-risk-ai-ci]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - run: docker build -f infra/docker/api.Dockerfile -t fincore-api:ci .
+      - run: docker build -f infra/docker/web.Dockerfile -t fincore-web:ci .
+      - run: docker build -f infra/docker/risk-ai.Dockerfile -t fincore-risk-ai:ci .

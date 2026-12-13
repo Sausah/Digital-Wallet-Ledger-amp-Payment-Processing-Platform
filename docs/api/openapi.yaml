@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinCore Platform API
-  version: 0.7.0
+  version: 0.9.0
   description: >
     Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
     All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
@@ -40,6 +40,13 @@ paths:
           description: Service dependencies are ready
         "503":
           description: One or more dependencies are unavailable
+  /metrics:
+    get:
+      tags: [System]
+      summary: Operational HTTP metrics snapshot (uptime, request count, average latency, status distribution)
+      responses:
+        "200":
+          description: Metrics snapshot returned
   /auth/register:
     post:
       tags: [Auth]

@@ -109,6 +109,15 @@ def create_app() -> FastAPI:
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
+    @app.get("/metrics")
+    async def metrics() -> dict[str, object]:
+        return {
+            "service": "fincore-risk-ai-service",
+            "active_workflows": len(workflow_store),
+            "registered_prompts": len(prompt_registry.list_versions()),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+
     @app.post(
         "/api/v1/finance/fees",
         response_model=FeeBreakdownResponse,
