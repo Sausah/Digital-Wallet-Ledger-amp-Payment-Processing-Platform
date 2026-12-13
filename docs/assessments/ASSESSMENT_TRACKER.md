@@ -2,7 +2,10 @@
 
 This document tracks all 15 mandatory assessments and their AI/Agentic extensions, mapping requirements to code modules, acceptance criteria, automated tests, and verification evidence.
 
-> **Note**: Phase 1 establishes the architectural foundation, schema, configuration templates, Docker Compose, and documentation. Feature implementations and automated test evidence will be populated incrementally across Phases 2–10.
+- [Requirement-to-Code Mapping](./REQUIREMENT_TO_CODE_MAPPING.md)
+- [Automated Test Execution Report](./TEST_EXECUTION_REPORT.md)
+- [Demonstration & Screenshot Guide](./DEMONSTRATION_GUIDE.md)
+- [Known Limitations](./KNOWN_LIMITATIONS.md)
 
 | # | Assessment Area | Target Modules / Paths | Acceptance Criteria | Automated Test Plan | Status |
 | --- | --- | --- | --- | --- | --- |

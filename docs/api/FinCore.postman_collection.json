@@ -1,0 +1,332 @@
+{
+  "info": {
+    "_postman_id": "fincore-platform-v1-collection",
+    "name": "FinCore Platform API v1",
+    "description": "Complete Postman collection for FinCore simulated digital wallet, double-entry ledger, payment processing, risk analytics, AI assistant, agentic HITL workflows, and webhooks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "reauthToken", "value": "" },
+    { "key": "walletId", "value": "" },
+    { "key": "receiverWalletId", "value": "" },
+    { "key": "paymentIntentId", "value": "" },
+    { "key": "transactionId", "value": "" },
+    { "key": "workflowId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 System & Observability",
+      "item": [
+        { "name": "Health Probe", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Readiness Probe", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } },
+        { "name": "Metrics Snapshot", "request": { "method": "GET", "url": "{{baseUrl}}/metrics" } }
+      ]
+    },
+    {
+      "name": "02 Auth, MFA & RBAC",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo.customer@fincore.sim\",\n  \"password\": \"FinCoreSim123!\",\n  \"fullName\": \"Demo Customer\",\n  \"countryCode\": \"US\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@fincore.sim\",\n  \"password\": \"FinCoreSim123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify MFA",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/mfa/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"challengeToken\": \"\", \n  \"code\": \"000000\"\n}" }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }
+          }
+        },
+        {
+          "name": "Sensitive Action Re-auth",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/auth/reauth",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"FinCoreSim123!\",\n  \"actionScope\": \"AGENT_APPROVAL\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/users/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Wallets, Beneficiaries & Ledger",
+      "item": [
+        {
+          "name": "Open USD Wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/wallets",
+            "body": { "mode": "raw", "raw": "{\n  \"currency\": \"USD\"\n}" }
+          }
+        },
+        {
+          "name": "Simulated Deposit",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Idempotency-Key", "value": "postman-dep-0001" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/wallets/{{walletId}}/deposit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"500.00\",\n  \"description\": \"Synthetic ACH funding\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Simulated Withdrawal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Idempotency-Key", "value": "postman-wdr-0001" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/wallets/{{walletId}}/withdraw",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"50.00\",\n  \"description\": \"Synthetic bank payout\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Beneficiary",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/beneficiaries",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"Demo Checking\",\n  \"recipientName\": \"Alex Rivera\",\n  \"accountIdentifier\": \"SIM-ACCT-8812\",\n  \"currency\": \"USD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Global Trial Balance (Finance/Analyst/Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/ledger/trial-balance"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Transfers, Payments, Disputes & Recon",
+      "item": [
+        {
+          "name": "Create Transfer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Idempotency-Key", "value": "postman-trf-0001" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senderWalletId\": \"{{walletId}}\",\n  \"receiverWalletId\": \"{{receiverWalletId}}\",\n  \"amount\": \"75.00\",\n  \"description\": \"Demo transfer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Payment Intent (MANUAL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Idempotency-Key", "value": "postman-pi-0001" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/payment-intents",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchantWalletId\": \"{{receiverWalletId}}\",\n  \"amount\": \"40.00\",\n  \"currency\": \"USD\",\n  \"captureMethod\": \"MANUAL\",\n  \"description\": \"Checkout demo\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Authorize Payment Intent",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/payment-intents/{{paymentIntentId}}/authorize",
+            "body": { "mode": "raw", "raw": "{\n  \"customerWalletId\": \"{{walletId}}\"\n}" }
+          }
+        },
+        {
+          "name": "Capture Payment Intent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/payment-intents/{{paymentIntentId}}/capture"
+          }
+        },
+        {
+          "name": "Atomic Refund / Reversal",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/refunds-reversals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"REFUND\",\n  \"originalTransactionId\": \"{{transactionId}}\",\n  \"amount\": \"20.00\",\n  \"reason\": \"Partial demo refund\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Wallet Financial Statement",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/statements/wallets/{{walletId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Risk, AI Assistant, Agents & Webhooks",
+      "item": [
+        {
+          "name": "Evaluate Risk Score",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/risk/evaluate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"00000000-0000-4000-8000-000000000001\",\n  \"walletId\": \"{{walletId}}\",\n  \"amount\": \"15000.00\",\n  \"currency\": \"USD\",\n  \"txCountLastHour\": 16,\n  \"isNewCounterparty\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Query AI Financial Assistant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/ai/assistant/query",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Summarize my wallet balances and FinCore reversal policy.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Start Agentic Workflow (HITL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/ai/agent/workflows",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflowType\": \"FREEZE_WALLET\",\n  \"requestText\": \"Freeze wallet pending analyst review\",\n  \"targetResourceId\": \"{{walletId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Approve Agent Workflow (Requires X-Reauth-Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "X-Reauth-Token", "value": "{{reauthToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/ai/agent/workflows/{{workflowId}}/decision",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"APPROVED\",\n  \"decisionNotes\": \"Approved by Operations Analyst\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Simulate Signed Sandbox Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/webhooks/sandbox/simulate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalEventId\": \"evt_postman_0001\",\n  \"eventType\": \"payout.completed\",\n  \"amount\": \"100.00\",\n  \"currency\": \"USD\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
