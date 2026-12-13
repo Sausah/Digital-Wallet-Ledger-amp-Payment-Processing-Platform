@@ -57,3 +57,9 @@ export class AccountLockedError extends AppError {
     });
   }
 }
+
+export class BusinessRuleError extends AppError {
+  constructor(code: string, message: string, details?: unknown) {
+    super(422, code, message, details);
+  }
+}

@@ -139,3 +139,126 @@ export interface AuthSessionResponse {
   expiresInSeconds?: number;
   user?: UserDTO;
 }
+
+export const WALLET_TYPES = [
+  "CUSTOMER",
+  "SYSTEM_CLEARING",
+  "SYSTEM_FEES",
+  "SYSTEM_ESCROW",
+  "SYSTEM_RESERVE",
+] as const;
+export type WalletType = (typeof WALLET_TYPES)[number];
+
+export const WALLET_STATUSES = ["ACTIVE", "FROZEN", "CLOSED"] as const;
+export type WalletStatus = (typeof WALLET_STATUSES)[number];
+
+export const BENEFICIARY_STATUSES = ["PENDING", "VERIFIED", "REMOVED"] as const;
+export type BeneficiaryStatus = (typeof BENEFICIARY_STATUSES)[number];
+
+export const LEDGER_TX_TYPES = [
+  "DEPOSIT",
+  "WITHDRAWAL",
+  "TRANSFER",
+  "PAYMENT_INTENT",
+  "REFUND",
+  "REVERSAL",
+  "FEE",
+  "ADJUSTMENT",
+] as const;
+export type LedgerTxType = (typeof LEDGER_TX_TYPES)[number];
+
+export const LEDGER_TX_STATUSES = [
+  "PENDING",
+  "POSTED",
+  "SETTLED",
+  "FAILED",
+  "REVERSED",
+] as const;
+export type LedgerTxStatus = (typeof LEDGER_TX_STATUSES)[number];
+
+export const CreateWalletSchema = z.object({
+  currency: z.enum(CURRENCIES),
+});
+
+export const UpdateWalletStatusSchema = z.object({
+  status: z.enum(WALLET_STATUSES),
+  reason: z.string().trim().min(3).max(240).optional(),
+});
+
+export const CreateBeneficiarySchema = z.object({
+  nickname: z.string().trim().min(2).max(80),
+  recipientName: z.string().trim().min(2).max(150),
+  accountIdentifier: z.string().trim().min(4).max(64),
+  routingCodeSim: z.string().trim().max(32).optional(),
+  currency: z.enum(CURRENCIES),
+});
+
+export const SimulatedDepositSchema = z.object({
+  amount: MoneyAmountSchema,
+  description: z.string().trim().max(240).default("Simulated ACH/Card Deposit"),
+});
+
+export const SimulatedWithdrawalSchema = z.object({
+  amount: MoneyAmountSchema,
+  beneficiaryId: z.string().uuid().optional(),
+  description: z.string().trim().max(240).default("Simulated Payout Withdrawal"),
+});
+
+export interface WalletDTO {
+  id: string;
+  ownerUserId: string | null;
+  accountNumber: string;
+  walletType: WalletType;
+  currency: CurrencyCode;
+  status: WalletStatus;
+  balance: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BeneficiaryDTO {
+  id: string;
+  ownerUserId: string;
+  nickname: string;
+  recipientName: string;
+  accountIdentifier: string;
+  routingCodeSim: string | null;
+  currency: CurrencyCode;
+  status: BeneficiaryStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LedgerEntryDTO {
+  id: string;
+  transactionId: string;
+  walletId: string;
+  entryType: "DEBIT" | "CREDIT";
+  amount: string;
+  currency: CurrencyCode;
+  balanceAfter: string;
+  createdAt: string;
+}
+
+export interface LedgerTransactionDTO {
+  id: string;
+  referenceCode: string;
+  txType: LedgerTxType;
+  status: LedgerTxStatus;
+  idempotencyKey: string | null;
+  initiatedByUserId: string | null;
+  description: string;
+  metadata: Record<string, unknown>;
+  postedAt: string | null;
+  createdAt: string;
+  entries?: LedgerEntryDTO[];
+}
+
+export interface TrialBalanceRowDTO {
+  currency: CurrencyCode;
+  totalDebits: string;
+  totalCredits: string;
+  balanced: boolean;
+}
+

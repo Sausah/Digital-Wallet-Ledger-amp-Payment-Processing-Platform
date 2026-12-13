@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinCore Platform API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
     All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
@@ -140,6 +140,112 @@ paths:
       responses:
         "200":
           description: Audit logs returned
+  /wallets:
+    post:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Open a multi-currency customer wallet (USD, EUR, GBP)
+      responses:
+        "201":
+          description: Wallet created
+    get:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: List wallets (own wallets for customers; filterable for staff)
+      responses:
+        "200":
+          description: Paginated wallets returned
+  /wallets/{walletId}:
+    get:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Get wallet details (owner or authorized staff)
+      responses:
+        "200":
+          description: Wallet returned
+  /wallets/{walletId}/status:
+    patch:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Update customer wallet status (ACTIVE, FROZEN, CLOSED)
+      responses:
+        "200":
+          description: Wallet status updated
+  /wallets/{walletId}/deposit:
+    post:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Execute simulated deposit via balanced SYSTEM_CLEARING double-entry (requires Idempotency-Key)
+      responses:
+        "201":
+          description: Deposit posted
+        "200":
+          description: Idempotent replay of previous deposit
+  /wallets/{walletId}/withdraw:
+    post:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Execute simulated withdrawal via balanced SYSTEM_CLEARING double-entry (requires Idempotency-Key)
+      responses:
+        "201":
+          description: Withdrawal posted
+        "200":
+          description: Idempotent replay of previous withdrawal
+  /wallets/{walletId}/entries:
+    get:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: List immutable ledger entries for a wallet
+      responses:
+        "200":
+          description: Wallet ledger entries returned
+  /beneficiaries:
+    post:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Create a synthetic payout beneficiary
+      responses:
+        "201":
+          description: Beneficiary created
+    get:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: List active beneficiaries owned by caller
+      responses:
+        "200":
+          description: Beneficiaries returned
+  /beneficiaries/{beneficiaryId}:
+    delete:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Soft-remove beneficiary
+      responses:
+        "204":
+          description: Beneficiary removed
+  /ledger/transactions:
+    get:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: List double-entry ledger transactions
+      responses:
+        "200":
+          description: Ledger transactions returned
+  /ledger/transactions/{txId}:
+    get:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Get ledger transaction with balanced postings
+      responses:
+        "200":
+          description: Ledger transaction returned
+  /ledger/trial-balance:
+    get:
+      tags: [Wallets]
+      security: [{ BearerAuth: [] }]
+      summary: Verify global DEBIT == CREDIT trial balance per currency
+      responses:
+        "200":
+          description: Trial balance returned
 components:
   securitySchemes:
     BearerAuth:

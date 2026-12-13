@@ -5,6 +5,7 @@ import { createApp } from "../src/app";
 import { loadEnv } from "../src/config/env";
 import { createLogger } from "../src/core/logger";
 import { InMemoryAuthRepository } from "../src/modules/auth/in-memory-auth.repository";
+import { InMemoryLedgerRepository } from "../src/modules/ledger/in-memory-ledger.repository";
 
 function buildTestApp() {
   const env = loadEnv({
@@ -15,10 +16,12 @@ function buildTestApp() {
   });
   const logger = createLogger("silent");
   const authRepo = new InMemoryAuthRepository();
+  const ledgerRepo = new InMemoryLedgerRepository(authRepo);
   const app = createApp({
     env,
     logger,
     authRepo,
+    ledgerRepo,
     checkDatabaseReady: async () => true,
     checkRedisReady: async () => true,
   });

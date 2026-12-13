@@ -27,17 +27,18 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview", icon: Activity },
-  { href: "/profile", label: "Profile & Security", icon: UserCheck },
+  { href: "/wallets", label: "Wallets & Banking", icon: Wallet },
+  { href: "/beneficiaries", label: "Beneficiaries", icon: UserCheck },
+  { href: "/ledger", label: "Double-Entry Ledger", icon: FileText },
+  { href: "/profile", label: "Profile & Security", icon: ShieldCheck },
   {
     href: "/admin",
     label: "Directory & Audit",
     icon: Users,
     roles: ["SUPPORT_AGENT", "OPERATIONS_ANALYST", "FINANCE_ADMIN", "PLATFORM_ADMIN"],
   },
-  { href: "/#roadmap", label: "Wallets & Ledger", icon: Wallet, badge: "Phase 3" },
   { href: "/#roadmap", label: "Payments & Recon", icon: Landmark, badge: "Phase 4" },
   { href: "/#roadmap", label: "Risk & AI Ops", icon: Bot, badge: "Phase 5-6" },
-  { href: "/#roadmap", label: "API Docs", icon: FileText, badge: "v1" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

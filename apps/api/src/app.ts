@@ -16,20 +16,27 @@ import { createAuthRouter } from "./modules/auth/auth.routes";
 import { AuthRepository } from "./modules/auth/auth.repository";
 import { AuthService } from "./modules/auth/auth.service";
 import { TokenService } from "./modules/auth/token.service";
+import { createBeneficiariesRouter } from "./modules/beneficiaries/beneficiaries.routes";
+import { BeneficiariesService } from "./modules/beneficiaries/beneficiaries.service";
+import { LedgerRepository } from "./modules/ledger/ledger.repository";
+import { createLedgerRouter } from "./modules/ledger/ledger.routes";
 import { createUsersRouter } from "./modules/users/users.routes";
 import { UsersService } from "./modules/users/users.service";
+import { createWalletsRouter } from "./modules/wallets/wallets.routes";
+import { WalletsService } from "./modules/wallets/wallets.service";
 
 export interface AppDependencies {
   env: ApiEnv;
   logger: AppLogger;
   authRepo: AuthRepository;
+  ledgerRepo: LedgerRepository;
   checkDatabaseReady: () => Promise<boolean>;
   checkRedisReady: () => Promise<boolean>;
 }
 
 export function createApp(deps: AppDependencies): Express {
   const app = express();
-  const { env, logger, authRepo } = deps;
+  const { env, logger, authRepo, ledgerRepo } = deps;
 
   app.disable("x-powered-by");
   app.use(helmet());
@@ -81,6 +88,8 @@ export function createApp(deps: AppDependencies): Express {
   const tokenService = new TokenService(env);
   const authService = new AuthService(authRepo, tokenService, env);
   const usersService = new UsersService(authRepo);
+  const walletsService = new WalletsService(ledgerRepo, authRepo);
+  const beneficiariesService = new BeneficiariesService(ledgerRepo, authRepo);
 
   const v1 = express.Router();
 
@@ -123,6 +132,9 @@ export function createApp(deps: AppDependencies): Express {
     )
   );
   v1.use("/users", createUsersRouter(usersService, authService, tokenService));
+  v1.use("/wallets", createWalletsRouter(walletsService, tokenService));
+  v1.use("/beneficiaries", createBeneficiariesRouter(beneficiariesService, tokenService));
+  v1.use("/ledger", createLedgerRouter(ledgerRepo, tokenService));
   v1.use("/audit-logs", createAuditRouter(authRepo, tokenService));
 
   app.use(`/api/${env.API_VERSION}`, v1);

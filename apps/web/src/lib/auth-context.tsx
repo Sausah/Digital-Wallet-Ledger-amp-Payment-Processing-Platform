@@ -22,6 +22,7 @@ interface AuthContextValue extends SessionState {
       method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
       body?: unknown;
       reauthToken?: string | null;
+      idempotencyKey?: string | null;
     }
   ) => Promise<T>;
 }
@@ -134,6 +135,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
         body?: unknown;
         reauthToken?: string | null;
+        idempotencyKey?: string | null;
       } = {}
     ): Promise<T> => {
       try {

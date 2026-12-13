@@ -24,6 +24,7 @@ export interface ApiRequestOptions {
   body?: unknown;
   accessToken?: string | null;
   reauthToken?: string | null;
+  idempotencyKey?: string | null;
   signal?: AbortSignal;
 }
 
@@ -39,6 +40,9 @@ export async function apiRequest<T>(
   }
   if (options.reauthToken) {
     headers["X-Reauth-Token"] = options.reauthToken;
+  }
+  if (options.idempotencyKey) {
+    headers["Idempotency-Key"] = options.idempotencyKey;
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
