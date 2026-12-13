@@ -28,8 +28,17 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview", icon: Activity },
   { href: "/wallets", label: "Wallets & Banking", icon: Wallet },
+  { href: "/transfers", label: "Transfers & Statements", icon: Landmark },
+  { href: "/payments", label: "Payment Intents & Refunds", icon: Landmark },
   { href: "/beneficiaries", label: "Beneficiaries", icon: UserCheck },
   { href: "/ledger", label: "Double-Entry Ledger", icon: FileText },
+  { href: "/disputes", label: "Disputes", icon: ShieldCheck },
+  {
+    href: "/reconciliation",
+    label: "Reconciliation",
+    icon: FileText,
+    roles: ["OPERATIONS_ANALYST", "FINANCE_ADMIN", "PLATFORM_ADMIN"],
+  },
   { href: "/profile", label: "Profile & Security", icon: ShieldCheck },
   {
     href: "/admin",
@@ -37,7 +46,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: Users,
     roles: ["SUPPORT_AGENT", "OPERATIONS_ANALYST", "FINANCE_ADMIN", "PLATFORM_ADMIN"],
   },
-  { href: "/#roadmap", label: "Payments & Recon", icon: Landmark, badge: "Phase 4" },
   { href: "/#roadmap", label: "Risk & AI Ops", icon: Bot, badge: "Phase 5-6" },
 ];
 

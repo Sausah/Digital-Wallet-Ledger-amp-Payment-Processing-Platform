@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinCore Platform API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
     All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
@@ -246,6 +246,130 @@ paths:
       responses:
         "200":
           description: Trial balance returned
+  /transfers:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Execute atomic wallet-to-wallet transfer (requires Idempotency-Key)
+      responses:
+        "201":
+          description: Transfer completed
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: List transfers
+      responses:
+        "200":
+          description: Transfers returned
+  /payment-intents:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Create payment intent (AUTOMATIC or MANUAL capture, requires Idempotency-Key)
+      responses:
+        "201":
+          description: Payment intent created
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: List payment intents
+      responses:
+        "200":
+          description: Payment intents returned
+  /payment-intents/{intentId}/authorize:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Authorize payment intent (reserves funds in SYSTEM_ESCROW or captures automatically)
+      responses:
+        "200":
+          description: Payment intent authorized/captured
+  /payment-intents/{intentId}/capture:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Capture an AUTHORIZED manual payment intent
+      responses:
+        "200":
+          description: Payment intent captured
+  /payment-intents/{intentId}/cancel:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Cancel a CREATED or AUTHORIZED payment intent (releases escrow if held)
+      responses:
+        "200":
+          description: Payment intent cancelled
+  /refunds-reversals:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Execute partial or full atomic double-entry refund/reversal
+      responses:
+        "201":
+          description: Refund or reversal completed
+  /statements/wallets/{walletId}:
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Generate ledger-backed financial statement for a wallet over a date range
+      responses:
+        "200":
+          description: Statement generated
+  /disputes:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Open a transaction dispute
+      responses:
+        "201":
+          description: Dispute opened
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: List disputes
+      responses:
+        "200":
+          description: Disputes returned
+  /disputes/{disputeId}:
+    patch:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Update/resolve dispute (Support Agent / Analyst / Admin)
+      responses:
+        "200":
+          description: Dispute updated
+  /reconciliation/runs:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Run batch payment reconciliation against ledger transactions
+      responses:
+        "201":
+          description: Reconciliation completed
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: List reconciliation runs
+      responses:
+        "200":
+          description: Runs returned
+  /reconciliation/runs/{runId}:
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Get reconciliation run with discrepancy items
+      responses:
+        "200":
+          description: Run details returned
+  /reconciliation/items/{itemId}:
+    patch:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Resolve or update a reconciliation discrepancy item
+      responses:
+        "200":
+          description: Item updated
 components:
   securitySchemes:
     BearerAuth:

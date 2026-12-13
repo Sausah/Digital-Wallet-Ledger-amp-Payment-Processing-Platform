@@ -6,6 +6,7 @@ import { PgDatabase } from "./core/db";
 import { createLogger } from "./core/logger";
 import { PgAuthRepository } from "./modules/auth/pg-auth.repository";
 import { PgLedgerRepository } from "./modules/ledger/pg-ledger.repository";
+import { PgOperationsRepository } from "./modules/operations/pg-operations.repository";
 
 async function main() {
   const env = loadEnv();
@@ -14,12 +15,14 @@ async function main() {
   const redis = new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
   const authRepo = new PgAuthRepository(db);
   const ledgerRepo = new PgLedgerRepository(db);
+  const opsRepo = new PgOperationsRepository(db);
 
   const app = createApp({
     env,
     logger,
     authRepo,
     ledgerRepo,
+    opsRepo,
     checkDatabaseReady: createPgHealthCheck(db),
     checkRedisReady: async () => {
       try {

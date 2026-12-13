@@ -142,6 +142,8 @@ export interface LedgerRepository {
   }>;
 
   getLedgerTransactionById(txId: string): Promise<LedgerTransactionRecord | null>;
+  findLedgerTransactionByReference(referenceCode: string): Promise<LedgerTransactionRecord | null>;
+  markTransactionReversed(txId: string): Promise<void>;
   listLedgerTransactions(params: {
     ownerUserId?: string;
     walletId?: string;
@@ -154,6 +156,11 @@ export interface LedgerRepository {
     page: number;
     limit: number;
   }): Promise<{ items: LedgerEntryRecord[]; total: number }>;
+  listWalletEntriesInRange(params: {
+    walletId: string;
+    periodStart: Date;
+    periodEnd: Date;
+  }): Promise<{ openingBalance: string; entries: LedgerEntryRecord[] }>;
   getTrialBalance(): Promise<TrialBalanceRowDTO[]>;
 }
 

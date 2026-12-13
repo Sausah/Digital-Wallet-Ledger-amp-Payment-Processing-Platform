@@ -262,3 +262,200 @@ export interface TrialBalanceRowDTO {
   balanced: boolean;
 }
 
+export const TRANSFER_STATUSES = [
+  "INITIATED",
+  "PROCESSING",
+  "COMPLETED",
+  "FAILED",
+  "REVERSED",
+] as const;
+export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
+
+export const PAYMENT_INTENT_STATUSES = [
+  "CREATED",
+  "REQUIRES_ACTION",
+  "AUTHORIZED",
+  "CAPTURED",
+  "CANCELLED",
+  "REFUNDED",
+  "FAILED",
+] as const;
+export type PaymentIntentStatus = (typeof PAYMENT_INTENT_STATUSES)[number];
+
+export const DISPUTE_STATUSES = [
+  "OPEN",
+  "UNDER_REVIEW",
+  "RESOLVED_WON",
+  "RESOLVED_LOST",
+  "CLOSED",
+] as const;
+export type DisputeStatus = (typeof DISPUTE_STATUSES)[number];
+
+export const CreateTransferSchema = z.object({
+  senderWalletId: z.string().uuid(),
+  receiverWalletId: z.string().uuid(),
+  beneficiaryId: z.string().uuid().optional(),
+  amount: MoneyAmountSchema,
+  description: z.string().trim().max(240).default("Wallet-to-wallet transfer"),
+});
+
+export const CreatePaymentIntentSchema = z.object({
+  merchantWalletId: z.string().uuid(),
+  customerWalletId: z.string().uuid().optional(),
+  amount: MoneyAmountSchema,
+  currency: z.enum(CURRENCIES),
+  captureMethod: z.enum(["AUTOMATIC", "MANUAL"]).default("AUTOMATIC"),
+  description: z.string().trim().max(240).default("Simulated merchant checkout"),
+});
+
+export const AuthorizePaymentIntentSchema = z.object({
+  customerWalletId: z.string().uuid(),
+});
+
+export const CreateRefundReversalSchema = z.object({
+  kind: z.enum(["REFUND", "REVERSAL"]),
+  originalTransactionId: z.string().uuid(),
+  amount: MoneyAmountSchema.optional(),
+  reason: z.string().trim().min(3).max(240),
+});
+
+export const CreateDisputeSchema = z.object({
+  transactionId: z.string().uuid(),
+  paymentIntentId: z.string().uuid().optional(),
+  reasonCode: z.enum([
+    "UNAUTHORIZED_TX",
+    "DUPLICATE_CHARGE",
+    "SERVICE_NOT_RECEIVED",
+    "AMOUNT_INCORRECT",
+    "OTHER",
+  ]),
+  evidence: z.record(z.unknown()).default({}),
+});
+
+export const UpdateDisputeSchema = z.object({
+  status: z.enum(DISPUTE_STATUSES),
+  resolutionNotes: z.string().trim().max(500).optional(),
+  assignedToUserId: z.string().uuid().optional(),
+});
+
+export const RunReconciliationSchema = z.object({
+  runDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format"),
+  sourceName: z.string().trim().min(2).max(64).default("SYNTHETIC_GATEWAY_BATCH"),
+  externalRecords: z.array(
+    z.object({
+      externalReference: z.string().trim().min(2).max(128),
+      amount: MoneyAmountSchema,
+      currency: z.enum(CURRENCIES),
+    })
+  ),
+});
+
+export const ResolveReconciliationItemSchema = z.object({
+  status: z.enum(["RESOLVED", "UNRESOLVED"]),
+  notes: z.string().trim().min(2).max(300),
+});
+
+export interface TransferDTO {
+  id: string;
+  senderWalletId: string;
+  receiverWalletId: string;
+  beneficiaryId: string | null;
+  amount: string;
+  currency: CurrencyCode;
+  status: TransferStatus;
+  ledgerTransactionId: string | null;
+  idempotencyKey: string;
+  initiatedByUserId: string;
+  failureReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentIntentDTO {
+  id: string;
+  merchantWalletId: string;
+  customerWalletId: string | null;
+  amount: string;
+  currency: CurrencyCode;
+  status: PaymentIntentStatus;
+  captureMethod: "AUTOMATIC" | "MANUAL";
+  idempotencyKey: string;
+  ledgerTransactionId: string | null;
+  description: string;
+  authorizedAt: string | null;
+  capturedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RefundReversalDTO {
+  id: string;
+  kind: "REFUND" | "REVERSAL";
+  originalTransactionId: string;
+  originalPaymentIntentId: string | null;
+  reversalTransactionId: string | null;
+  amount: string;
+  currency: CurrencyCode;
+  reason: string;
+  status: "PENDING" | "COMPLETED" | "REJECTED";
+  initiatedByUserId: string;
+  approvedByUserId: string | null;
+  createdAt: string;
+}
+
+export interface DisputeDTO {
+  id: string;
+  transactionId: string;
+  paymentIntentId: string | null;
+  openedByUserId: string;
+  assignedToUserId: string | null;
+  reasonCode: string;
+  evidence: Record<string, unknown>;
+  status: DisputeStatus;
+  resolutionNotes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReconciliationItemDTO {
+  id: string;
+  runId: string;
+  ledgerTransactionId: string | null;
+  externalReference: string | null;
+  ledgerAmount: string | null;
+  externalAmount: string | null;
+  discrepancyType: "NONE" | "AMOUNT_MISMATCH" | "MISSING_EXTERNAL" | "MISSING_LEDGER";
+  status: "MATCHED" | "UNRESOLVED" | "RESOLVED";
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface ReconciliationRunDTO {
+  id: string;
+  runDate: string;
+  sourceName: string;
+  totalRecords: number;
+  matchedCount: number;
+  discrepancyCount: number;
+  status: "RUNNING" | "COMPLETED" | "FAILED";
+  startedByUserId: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  items?: ReconciliationItemDTO[];
+}
+
+export interface FinancialStatementDTO {
+  walletId: string;
+  accountNumber: string;
+  currency: CurrencyCode;
+  periodStart: string;
+  periodEnd: string;
+  openingBalance: string;
+  totalCredits: string;
+  totalDebits: string;
+  closingBalance: string;
+  entryCount: number;
+  entries: LedgerEntryDTO[];
+}
+
+

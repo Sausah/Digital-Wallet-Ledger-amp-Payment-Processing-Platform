@@ -357,6 +357,23 @@ export class InMemoryLedgerRepository implements LedgerRepository {
     return { ...structuredClone(tx), entries: structuredClone(entries) };
   }
 
+  async findLedgerTransactionByReference(
+    referenceCode: string
+  ): Promise<LedgerTransactionRecord | null> {
+    for (const tx of this.transactions.values()) {
+      if (tx.referenceCode === referenceCode) {
+        const entries = this.entries.filter((e) => e.transactionId === tx.id);
+        return { ...structuredClone(tx), entries: structuredClone(entries) };
+      }
+    }
+    return null;
+  }
+
+  async markTransactionReversed(txId: string): Promise<void> {
+    const tx = this.transactions.get(txId);
+    if (tx) tx.status = "REVERSED";
+  }
+
   async listLedgerTransactions(params: {
     ownerUserId?: string;
     walletId?: string;
@@ -404,6 +421,34 @@ export class InMemoryLedgerRepository implements LedgerRepository {
     return {
       items: filtered.slice(start, start + params.limit).map((e) => structuredClone(e)),
       total: filtered.length,
+    };
+  }
+
+  async listWalletEntriesInRange(params: {
+    walletId: string;
+    periodStart: Date;
+    periodEnd: Date;
+  }): Promise<{ openingBalance: string; entries: LedgerEntryRecord[] }> {
+    let openingMicros = 0n;
+    const inRange: LedgerEntryRecord[] = [];
+    const startMs = params.periodStart.getTime();
+    const endMs = params.periodEnd.getTime();
+
+    for (const e of this.entries) {
+      if (e.walletId !== params.walletId) continue;
+      const t = e.createdAt.getTime();
+      if (t < startMs) {
+        const amt = parseMoneyToMicros(e.amount);
+        openingMicros += e.entryType === "CREDIT" ? amt : -amt;
+      } else if (t <= endMs) {
+        inRange.push(structuredClone(e));
+      }
+    }
+
+    inRange.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    return {
+      openingBalance: formatMicrosToMoney(openingMicros),
+      entries: inRange,
     };
   }
 

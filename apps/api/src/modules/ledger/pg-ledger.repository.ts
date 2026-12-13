@@ -575,6 +575,28 @@ export class PgLedgerRepository implements LedgerRepository {
     return mapLedgerTx(txRes.rows[0], entryRes.rows.map(mapLedgerEntry));
   }
 
+  async findLedgerTransactionByReference(
+    referenceCode: string
+  ): Promise<LedgerTransactionRecord | null> {
+    const txRes = await this.db.query<LedgerTxRow>(
+      `SELECT * FROM ledger_transactions WHERE reference_code = $1`,
+      [referenceCode]
+    );
+    if (!txRes.rows[0]) return null;
+    const entryRes = await this.db.query<LedgerEntryRow>(
+      `SELECT * FROM ledger_entries WHERE transaction_id = $1 ORDER BY created_at ASC`,
+      [txRes.rows[0].id]
+    );
+    return mapLedgerTx(txRes.rows[0], entryRes.rows.map(mapLedgerEntry));
+  }
+
+  async markTransactionReversed(txId: string): Promise<void> {
+    await this.db.query(
+      `UPDATE ledger_transactions SET status = 'REVERSED' WHERE id = $1`,
+      [txId]
+    );
+  }
+
   async listLedgerTransactions(params: {
     ownerUserId?: string;
     walletId?: string;
@@ -654,6 +676,37 @@ export class PgLedgerRepository implements LedgerRepository {
     return {
       items: rows.rows.map(mapLedgerEntry),
       total: Number(countRes.rows[0]?.count ?? 0),
+    };
+  }
+
+  async listWalletEntriesInRange(params: {
+    walletId: string;
+    periodStart: Date;
+    periodEnd: Date;
+  }): Promise<{ openingBalance: string; entries: LedgerEntryRecord[] }> {
+    const priorRes = await this.db.query<{
+      net_balance: string;
+    }>(
+      `SELECT COALESCE(
+         SUM(CASE WHEN entry_type = 'CREDIT' THEN amount ELSE -amount END),
+         0
+       )::text AS net_balance
+       FROM ledger_entries
+       WHERE wallet_id = $1 AND created_at < $2`,
+      [params.walletId, params.periodStart]
+    );
+
+    const rows = await this.db.query<LedgerEntryRow>(
+      `SELECT * FROM ledger_entries
+       WHERE wallet_id = $1 AND created_at >= $2 AND created_at <= $3
+       ORDER BY created_at ASC`,
+      [params.walletId, params.periodStart, params.periodEnd]
+    );
+
+    const openingMicros = parseSignedMoneyToMicros(String(priorRes.rows[0]?.net_balance ?? "0"));
+    return {
+      openingBalance: formatMicrosToMoney(openingMicros),
+      entries: rows.rows.map(mapLedgerEntry),
     };
   }
 
