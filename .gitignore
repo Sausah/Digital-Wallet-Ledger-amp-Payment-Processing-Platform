@@ -1,0 +1,37 @@
+# Dependencies & builds
+node_modules/
+.pnpm-store/
+.next/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Logs & OS
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# Playwright & test artifacts
+playwright-report/
+test-results/
+.tmp/

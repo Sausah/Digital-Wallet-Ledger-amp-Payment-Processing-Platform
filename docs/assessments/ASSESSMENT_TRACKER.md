@@ -1,0 +1,23 @@
+# FinCore 15-Assessment Tracking Matrix
+
+This document tracks all 15 mandatory assessments and their AI/Agentic extensions, mapping requirements to code modules, acceptance criteria, automated tests, and verification evidence.
+
+> **Note**: Phase 1 establishes the architectural foundation, schema, configuration templates, Docker Compose, and documentation. Feature implementations and automated test evidence will be populated incrementally across Phases 2–10.
+
+| # | Assessment Area | Target Modules / Paths | Acceptance Criteria | Automated Test Plan | Status |
+| --- | --- | --- | --- | --- | --- |
+| 01 | Architecture, Monorepo, DB Design & Migrations | `db/migrations/*`, `docker-compose.yml`, `packages/shared-types`, `docs/architecture/*` | Normalized schema, `NUMERIC(19,4)`, `pgvector`, non-root Dockerfiles, migration runner | Config & schema validation tests | **In Progress (Phase 1)** |
+| 02 | Auth, Profiles, 5-Role RBAC, MFA & JWT Rotation | `apps/api/src/modules/auth`, `apps/api/src/middleware/rbac` | Argon2/bcrypt hashing, JWT access + rotating refresh tokens, simulated MFA, sensitive re-auth | Supertest auth/RBAC/rotation tests | Planned (Phase 2) |
+| 03 | Wallets, Multi-Currency Accounts & Beneficiaries | `apps/api/src/modules/wallets`, `apps/api/src/modules/beneficiaries` | Customer & system wallets (`USD/EUR/GBP`), ownership checks, beneficiary verification | Supertest resource-auth & CRUD tests | Planned (Phase 3) |
+| 04 | Double-Entry Ledger Engine & Immutability | `apps/api/src/modules/ledger`, `db/migrations/002_*` | Balanced DEBIT=CREDIT per tx, immutable `ledger_entries`, deterministic `FOR UPDATE` locking | Vitest + Postgres trigger & balance tests | Planned (Phase 3) |
+| 05 | Deposits, Withdrawals, Transfers & Idempotency | `apps/api/src/modules/transfers` | Atomic deposits/withdrawals/transfers, idempotency key replay protection, concurrency safety | Parallel Supertest concurrency tests | Planned (Phase 4) |
+| 06 | Payment Intents, Refunds & Atomic Reversals | `apps/api/src/modules/payments`, `apps/api/src/modules/refunds` | State machine transitions (`CREATED` -> `AUTHORIZED` -> `CAPTURED` -> `REFUNDED`), atomic reversal entries | Supertest lifecycle & reversal tests | Planned (Phase 4) |
+| 07 | Disputes & Payment Reconciliation Engine | `apps/api/src/modules/disputes`, `apps/api/src/modules/reconciliation` | Dispute evidence/resolution workflow, batch reconciliation mismatch detection | Supertest & worker reconciliation tests | Planned (Phase 4) |
+| 08 | Financial Statements, Notifications & Audit Logs | `apps/api/src/modules/statements`, `apps/api/src/modules/audit`, `apps/api/src/modules/notifications` | Deterministic statements from ledger, immutable `audit_logs`, in-app/sim notifications | Supertest statement & immutability tests | Planned (Phase 4) |
+| 09 | FastAPI Risk & Financial Calculations Service | `apps/risk-ai-service/app/risk`, `apps/risk-ai-service/app/finance` | `Decimal`-only fee/interest/FX/reconciliation math, velocity & anomaly risk alert scoring | `pytest` + `HTTPX` risk & Decimal tests | Planned (Phase 5) |
+| 10 | AI Financial Assistant (RAG, Citations, Mock LLM) | `apps/risk-ai-service/app/assistant`, `db/migrations/005_*` | `pgvector` retrieval, RBAC/tenant isolation, evidence citations, prompt versioning, feedback, deterministic mock | `pytest` RAG isolation & mock LLM tests | Planned (Phase 6) |
+| 11 | Agentic Operations Workflow (LangGraph + HITL) | `apps/risk-ai-service/app/agent` | Stateful graph with checkpoints, tool allowlists, prompt-injection defense, mandatory human approval | `pytest` checkpoint, approval & injection tests | Planned (Phase 6) |
+| 12 | Sandbox Integrations, Webhooks & BullMQ Workers | `apps/api/src/modules/webhooks`, `apps/api/src/worker.ts` | HMAC signature verification, duplicate event prevention, async BullMQ processing | Supertest webhook replay/sig tests | Planned (Phase 7) |
+| 13 | Next.js App Router Portal & UI Testing | `apps/web/src/app`, `apps/web/tests` | Role-aware dashboards, TanStack Query, Zod forms, AI assistant drawer, approval console | React Testing Library + Playwright E2E | Planned (Phase 2 & 8) |
+| 14 | Security Hardening, Rate Limiting & Adversarial Suite | `apps/api/src/middleware/security`, `tests/security` | Helmet headers, rate limits, Zod validation, BOLA/IDOR & concurrency stress tests | Security regression & load/race suite | Planned (Phase 8) |
+| 15 | Docker, CI/CD, Observability & Backup/Restore | `.github/workflows/*`, `infra/docker/*`, `db/scripts/*` | Non-root containers, GitHub Actions CI + secret/dep scan, health/readiness, backup/restore | CI workflow & backup/restore verification | Planned (Phase 9 & 10) |

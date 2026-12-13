@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info:
+  title: FinCore Platform API
+  version: 0.1.0
+  description: >
+    Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
+    All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Express API v1
+tags:
+  - name: System
+    description: Health and readiness probes (implemented in Phase 2+)
+  - name: Auth
+    description: Authentication, MFA simulation, token rotation (Phase 2)
+  - name: Wallets
+    description: Wallets, beneficiaries, and ledger entries (Phase 3)
+  - name: Payments
+    description: Transfers, payment intents, refunds, reversals, disputes (Phase 4)
+  - name: AI
+    description: Financial assistant and human-approved agent workflows (Phase 6)
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Liveness probe (Phase 2 target)
+      responses:
+        "200":
+          description: Service is alive
+  /ready:
+    get:
+      tags: [System]
+      summary: Readiness probe verifying PostgreSQL and Redis connectivity (Phase 2 target)
+      responses:
+        "200":
+          description: Service dependencies are ready
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, correlationId, timestamp]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+            correlationId:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
