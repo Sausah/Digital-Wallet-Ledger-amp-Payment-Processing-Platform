@@ -26,6 +26,7 @@ const EnvSchema = z.object({
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(120),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  FINCORE_STORAGE_MODE: z.enum(["postgres", "memory"]).default("postgres"),
 });
 
 export type ApiEnv = z.infer<typeof EnvSchema>;
