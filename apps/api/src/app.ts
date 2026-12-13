@@ -22,15 +22,11 @@ import { LedgerRepository } from "./modules/ledger/ledger.repository";
 import { createLedgerRouter } from "./modules/ledger/ledger.routes";
 import { DisputesAndReconService } from "./modules/operations/disputes-recon.service";
 import { OperationsRepository } from "./modules/operations/operations.repository";
-import {
-  createDisputesRouter,
-  createPaymentIntentsRouter,
-  createReconciliationRouter,
-  createRefundsRouter,
-  createStatementsRouter,
-  createTransfersRouter,
-} from "./modules/operations/operations.routes";
+import { createDisputesRouter, createPaymentIntentsRouter, createReconciliationRouter, createRefundsRouter, createStatementsRouter, createTransfersRouter } from "./modules/operations/operations.routes";
 import { TransfersAndPaymentsService } from "./modules/operations/transfers-payments.service";
+import { InMemoryRiskRepository, RiskRepository } from "./modules/risk/risk.repository";
+import { createRiskRouter } from "./modules/risk/risk.routes";
+import { HttpRiskEngineClient, RiskEngineClient, RiskService } from "./modules/risk/risk.service";
 import { createUsersRouter } from "./modules/users/users.routes";
 import { UsersService } from "./modules/users/users.service";
 import { createWalletsRouter } from "./modules/wallets/wallets.routes";
@@ -42,6 +38,8 @@ export interface AppDependencies {
   authRepo: AuthRepository;
   ledgerRepo: LedgerRepository;
   opsRepo: OperationsRepository;
+  riskRepo?: RiskRepository;
+  riskClient?: RiskEngineClient;
   checkDatabaseReady: () => Promise<boolean>;
   checkRedisReady: () => Promise<boolean>;
 }
@@ -49,6 +47,9 @@ export interface AppDependencies {
 export function createApp(deps: AppDependencies): Express {
   const app = express();
   const { env, logger, authRepo, ledgerRepo, opsRepo } = deps;
+  const riskRepo = deps.riskRepo ?? new InMemoryRiskRepository();
+  const riskClient =
+    deps.riskClient ?? new HttpRiskEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
 
   app.disable("x-powered-by");
   app.use(helmet());
@@ -104,6 +105,7 @@ export function createApp(deps: AppDependencies): Express {
   const beneficiariesService = new BeneficiariesService(ledgerRepo, authRepo);
   const transfersPaymentsService = new TransfersAndPaymentsService(ledgerRepo, opsRepo, authRepo);
   const disputesReconService = new DisputesAndReconService(ledgerRepo, opsRepo, authRepo);
+  const riskService = new RiskService(riskRepo, authRepo, riskClient);
 
   const v1 = express.Router();
 
@@ -155,6 +157,7 @@ export function createApp(deps: AppDependencies): Express {
   v1.use("/statements", createStatementsRouter(transfersPaymentsService, tokenService));
   v1.use("/disputes", createDisputesRouter(disputesReconService, tokenService));
   v1.use("/reconciliation", createReconciliationRouter(disputesReconService, tokenService));
+  v1.use("/risk", createRiskRouter(riskService, tokenService));
   v1.use("/audit-logs", createAuditRouter(authRepo, tokenService));
 
   app.use(`/api/${env.API_VERSION}`, v1);

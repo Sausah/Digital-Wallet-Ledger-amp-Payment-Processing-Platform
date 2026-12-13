@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinCore Platform API
-  version: 0.4.0
+  version: 0.5.0
   description: >
     Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
     All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
@@ -370,6 +370,40 @@ paths:
       responses:
         "200":
           description: Item updated
+  /risk/fees/preview:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Preview Decimal fee breakdown via FastAPI finance service
+      responses:
+        "200":
+          description: Fee breakdown returned
+  /risk/evaluate:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Evaluate transaction risk via FastAPI risk engine and persist risk alert if triggered
+      responses:
+        "201":
+          description: Risk evaluated and alert created
+        "200":
+          description: Risk evaluated (no alert required)
+  /risk/alerts:
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: List risk alerts
+      responses:
+        "200":
+          description: Risk alerts returned
+  /risk/alerts/{alertId}:
+    patch:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Triage or update risk alert status
+      responses:
+        "200":
+          description: Alert updated
 components:
   securitySchemes:
     BearerAuth:

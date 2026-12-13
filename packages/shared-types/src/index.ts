@@ -458,4 +458,72 @@ export interface FinancialStatementDTO {
   entries: LedgerEntryDTO[];
 }
 
+export const RISK_SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+export type RiskSeverity = (typeof RISK_SEVERITIES)[number];
+
+export const RISK_ALERT_STATUSES = [
+  "OPEN",
+  "INVESTIGATING",
+  "ESCALATED",
+  "DISMISSED",
+  "CONFIRMED_FRAUD",
+] as const;
+export type RiskAlertStatus = (typeof RISK_ALERT_STATUSES)[number];
+
+export const EvaluateRiskSchema = z.object({
+  userId: z.string().uuid(),
+  walletId: z.string().uuid(),
+  transactionId: z.string().uuid().optional(),
+  txType: z.string().trim().min(1).max(32).default("TRANSFER"),
+  amount: MoneyAmountSchema,
+  currency: z.enum(CURRENCIES),
+  txCountLastHour: z.coerce.number().int().min(0).default(0),
+  historicalAmounts: z.array(MoneyAmountSchema).default([]),
+  isNewCounterparty: z.boolean().default(false),
+  isCrossBorder: z.boolean().default(false),
+});
+
+export const UpdateRiskAlertSchema = z.object({
+  status: z.enum(RISK_ALERT_STATUSES),
+  assignedAnalystId: z.string().uuid().optional(),
+});
+
+export const FeePreviewSchema = z.object({
+  grossAmount: MoneyAmountSchema,
+  feeBps: z.coerce.number().int().min(0).max(10000).default(150),
+  fixedFee: MoneyAmountSchema.default("0.0000"),
+});
+
+export interface RiskAlertDTO {
+  id: string;
+  userId: string;
+  walletId: string | null;
+  transactionId: string | null;
+  alertType: string;
+  severity: RiskSeverity;
+  riskScore: string;
+  ruleTriggers: Array<{ ruleCode: string; weight: string; detail: string }>;
+  status: RiskAlertStatus;
+  assignedAnalystId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RiskEvaluationDTO {
+  riskScore: string;
+  severity: RiskSeverity;
+  recommendedAction: string;
+  shouldCreateAlert: boolean;
+  alertType: string;
+  triggers: Array<{ ruleCode: string; weight: string; detail: string }>;
+  alert?: RiskAlertDTO;
+}
+
+export interface FeePreviewDTO {
+  grossAmount: string;
+  feeAmount: string;
+  netAmount: string;
+}
+
+
 

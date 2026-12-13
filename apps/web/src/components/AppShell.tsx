@@ -39,6 +39,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: FileText,
     roles: ["OPERATIONS_ANALYST", "FINANCE_ADMIN", "PLATFORM_ADMIN"],
   },
+  {
+    href: "/risk",
+    label: "Risk & Analytics",
+    icon: Activity,
+    roles: ["SUPPORT_AGENT", "OPERATIONS_ANALYST", "FINANCE_ADMIN", "PLATFORM_ADMIN"],
+  },
   { href: "/profile", label: "Profile & Security", icon: ShieldCheck },
   {
     href: "/admin",
@@ -46,7 +52,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: Users,
     roles: ["SUPPORT_AGENT", "OPERATIONS_ANALYST", "FINANCE_ADMIN", "PLATFORM_ADMIN"],
   },
-  { href: "/#roadmap", label: "Risk & AI Ops", icon: Bot, badge: "Phase 5-6" },
+  { href: "/#roadmap", label: "AI Assistant & Agents", icon: Bot, badge: "Phase 6" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
