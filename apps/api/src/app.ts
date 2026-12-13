@@ -27,6 +27,7 @@ import { DisputesAndReconService } from "./modules/operations/disputes-recon.ser
 import { OperationsRepository } from "./modules/operations/operations.repository";
 import { createDisputesRouter, createPaymentIntentsRouter, createReconciliationRouter, createRefundsRouter, createStatementsRouter, createTransfersRouter } from "./modules/operations/operations.routes";
 import { TransfersAndPaymentsService } from "./modules/operations/transfers-payments.service";
+import { InProcessJobDispatcher, JobDispatcher } from "./modules/jobs/queue";
 import { InMemoryRiskRepository, RiskRepository } from "./modules/risk/risk.repository";
 import { createRiskRouter } from "./modules/risk/risk.routes";
 import { HttpRiskEngineClient, RiskEngineClient, RiskService } from "./modules/risk/risk.service";
@@ -34,6 +35,17 @@ import { createUsersRouter } from "./modules/users/users.routes";
 import { UsersService } from "./modules/users/users.service";
 import { createWalletsRouter } from "./modules/wallets/wallets.routes";
 import { WalletsService } from "./modules/wallets/wallets.service";
+import {
+  InMemoryNotificationsRepository,
+  InMemoryWebhooksRepository,
+  NotificationsRepository,
+  WebhooksRepository,
+} from "./modules/webhooks/webhooks-notifications.repository";
+import {
+  createNotificationsRouter,
+  createWebhooksRouter,
+} from "./modules/webhooks/webhooks-notifications.routes";
+import { WebhooksAndSandboxService } from "./modules/webhooks/webhooks.service";
 
 export interface AppDependencies {
   env: ApiEnv;
@@ -45,6 +57,9 @@ export interface AppDependencies {
   riskClient?: RiskEngineClient;
   aiRepo?: AiRepository;
   aiClient?: AiEngineClient;
+  webhooksRepo?: WebhooksRepository;
+  notificationsRepo?: NotificationsRepository;
+  jobDispatcher?: JobDispatcher;
   checkDatabaseReady: () => Promise<boolean>;
   checkRedisReady: () => Promise<boolean>;
 }
@@ -58,6 +73,8 @@ export function createApp(deps: AppDependencies): Express {
   const aiRepo = deps.aiRepo ?? new InMemoryAiRepository();
   const aiClient =
     deps.aiClient ?? new HttpAiEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
+  const webhooksRepo = deps.webhooksRepo ?? new InMemoryWebhooksRepository();
+  const notificationsRepo = deps.notificationsRepo ?? new InMemoryNotificationsRepository();
 
   app.disable("x-powered-by");
   app.use(helmet());
@@ -67,7 +84,14 @@ export function createApp(deps: AppDependencies): Express {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: "1mb" }));
+  app.use(
+    express.json({
+      limit: "1mb",
+      verify: (req: Request & { rawBody?: string }, _res, buf) => {
+        req.rawBody = buf.toString("utf8");
+      },
+    })
+  );
   app.use(correlationIdMiddleware(logger));
 
   const globalLimiter = rateLimit({
@@ -115,6 +139,26 @@ export function createApp(deps: AppDependencies): Express {
   const disputesReconService = new DisputesAndReconService(ledgerRepo, opsRepo, authRepo);
   const riskService = new RiskService(riskRepo, authRepo, riskClient);
   const aiService = new AiService(aiRepo, ledgerRepo, opsRepo, riskRepo, authRepo, aiClient);
+
+  let webhooksService: WebhooksAndSandboxService;
+  const dispatcher: JobDispatcher =
+    deps.jobDispatcher ??
+    new InProcessJobDispatcher(
+      async (payload) => webhooksService.processQueuedWebhook(payload.webhookEventId, payload.correlationId),
+      async (payload) => {
+        await notificationsRepo.createNotification(payload);
+      }
+    );
+  webhooksService = new WebhooksAndSandboxService(
+    env,
+    webhooksRepo,
+    notificationsRepo,
+    opsRepo,
+    ledgerRepo,
+    transfersPaymentsService,
+    authRepo,
+    dispatcher
+  );
 
   const v1 = express.Router();
 
@@ -168,6 +212,8 @@ export function createApp(deps: AppDependencies): Express {
   v1.use("/reconciliation", createReconciliationRouter(disputesReconService, tokenService));
   v1.use("/risk", createRiskRouter(riskService, tokenService));
   v1.use("/ai", createAiRouter(aiService, authService, tokenService));
+  v1.use("/webhooks", createWebhooksRouter(webhooksService, tokenService));
+  v1.use("/notifications", createNotificationsRouter(webhooksService, tokenService));
   v1.use("/audit-logs", createAuditRouter(authRepo, tokenService));
 
   app.use(`/api/${env.API_VERSION}`, v1);

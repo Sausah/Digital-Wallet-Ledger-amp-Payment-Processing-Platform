@@ -50,6 +50,11 @@ const NAV_ITEMS: NavItem[] = [
     label: "AI Assistant & Agents",
     icon: Bot,
   },
+  {
+    href: "/notifications",
+    label: "Notifications & Webhooks",
+    icon: Activity,
+  },
   { href: "/profile", label: "Profile & Security", icon: ShieldCheck },
   {
     href: "/admin",

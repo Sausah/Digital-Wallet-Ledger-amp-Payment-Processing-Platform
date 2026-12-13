@@ -608,6 +608,47 @@ export interface AgentWorkflowDTO {
   updatedAt: string;
 }
 
+export const NOTIFICATION_CHANNELS = ["IN_APP", "EMAIL_SIM", "WEBHOOK_SIM"] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+export const SimulateWebhookSchema = z.object({
+  provider: z.string().trim().min(2).max(64).default("FINCORE_SIM_GATEWAY"),
+  externalEventId: z.string().trim().min(4).max(128),
+  eventType: z.enum([
+    "payment_intent.settled",
+    "payment_intent.failed",
+    "payout.completed",
+  ]),
+  paymentIntentId: z.string().uuid().optional(),
+  userId: z.string().uuid().optional(),
+  amount: MoneyAmountSchema.optional(),
+  currency: z.enum(CURRENCIES).optional(),
+});
+
+export interface NotificationDTO {
+  id: string;
+  userId: string;
+  channel: NotificationChannel;
+  title: string;
+  body: string;
+  category: string;
+  isRead: boolean;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface WebhookEventDTO {
+  id: string;
+  provider: string;
+  externalEventId: string;
+  eventType: string;
+  signatureValid: boolean;
+  processingStatus: "RECEIVED" | "PROCESSING" | "PROCESSED" | "FAILED" | "DUPLICATE";
+  errorMessage: string | null;
+  receivedAt: string;
+  processedAt: string | null;
+}
+
 
 
 

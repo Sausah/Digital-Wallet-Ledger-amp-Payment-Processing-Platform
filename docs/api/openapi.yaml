@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinCore Platform API
-  version: 0.6.0
+  version: 0.7.0
   description: >
     Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
     All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
@@ -467,6 +467,55 @@ paths:
       responses:
         "200":
           description: Decision recorded and approved action executed
+  /webhooks/ingest:
+    post:
+      tags: [Payments]
+      summary: Ingest HMAC-SHA256 signed external/sandbox webhook with duplicate prevention
+      responses:
+        "202":
+          description: Webhook accepted for processing
+        "200":
+          description: Duplicate webhook ignored safely
+  /webhooks/sandbox/simulate:
+    post:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: Simulate signed gateway webhook event (Analyst / Finance Admin / Platform Admin)
+      responses:
+        "202":
+          description: Simulated webhook dispatched
+  /webhooks/events:
+    get:
+      tags: [Payments]
+      security: [{ BearerAuth: [] }]
+      summary: List ingested webhook events
+      responses:
+        "200":
+          description: Webhook events returned
+  /notifications:
+    get:
+      tags: [System]
+      security: [{ BearerAuth: [] }]
+      summary: List caller's in-app notifications
+      responses:
+        "200":
+          description: Notifications returned
+  /notifications/{notificationId}/read:
+    patch:
+      tags: [System]
+      security: [{ BearerAuth: [] }]
+      summary: Mark a notification read
+      responses:
+        "200":
+          description: Notification marked read
+  /notifications/read-all:
+    post:
+      tags: [System]
+      security: [{ BearerAuth: [] }]
+      summary: Mark all caller notifications read
+      responses:
+        "200":
+          description: Count of marked notifications returned
 components:
   securitySchemes:
     BearerAuth:

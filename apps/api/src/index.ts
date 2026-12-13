@@ -7,16 +7,22 @@ import { createLogger } from "./core/logger";
 import { PgAiRepository } from "./modules/ai/ai.repository";
 import { HttpAiEngineClient } from "./modules/ai/ai.service";
 import { PgAuthRepository } from "./modules/auth/pg-auth.repository";
+import { BullMqJobDispatcher } from "./modules/jobs/queue";
 import { PgLedgerRepository } from "./modules/ledger/pg-ledger.repository";
 import { PgOperationsRepository } from "./modules/operations/pg-operations.repository";
 import { PgRiskRepository } from "./modules/risk/risk.repository";
 import { HttpRiskEngineClient } from "./modules/risk/risk.service";
+import {
+  PgNotificationsRepository,
+  PgWebhooksRepository,
+} from "./modules/webhooks/webhooks-notifications.repository";
 
 async function main() {
   const env = loadEnv();
   const logger = createLogger(env.LOG_LEVEL);
   const db = new PgDatabase(env.DATABASE_URL);
   const redis = new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
+  const bullRedis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   const authRepo = new PgAuthRepository(db);
   const ledgerRepo = new PgLedgerRepository(db);
   const opsRepo = new PgOperationsRepository(db);
@@ -24,6 +30,9 @@ async function main() {
   const riskClient = new HttpRiskEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
   const aiRepo = new PgAiRepository(db);
   const aiClient = new HttpAiEngineClient(env.RISK_AI_SERVICE_URL, env.INTERNAL_SERVICE_TOKEN);
+  const webhooksRepo = new PgWebhooksRepository(db);
+  const notificationsRepo = new PgNotificationsRepository(db);
+  const jobDispatcher = new BullMqJobDispatcher(bullRedis);
 
   const app = createApp({
     env,
@@ -35,6 +44,9 @@ async function main() {
     riskClient,
     aiRepo,
     aiClient,
+    webhooksRepo,
+    notificationsRepo,
+    jobDispatcher,
     checkDatabaseReady: createPgHealthCheck(db),
     checkRedisReady: async () => {
       try {
@@ -54,7 +66,7 @@ async function main() {
   const shutdown = async (signal: string) => {
     logger.info({ signal }, "fincore_api_shutting_down");
     server.close(async () => {
-      await Promise.allSettled([db.close(), redis.quit()]);
+      await Promise.allSettled([jobDispatcher.close(), db.close(), redis.quit(), bullRedis.quit()]);
       process.exit(0);
     });
     setTimeout(() => process.exit(1), 10_000).unref();
