@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FinCore Platform API
-  version: 0.1.0
+  version: 0.2.0
   description: >
     Simulated digital wallet, double-entry ledger, payment processing, and agentic operations API.
     All monetary values are represented as exact decimal strings (NUMERIC(19,4)).
@@ -10,9 +10,13 @@ servers:
     description: Local Express API v1
 tags:
   - name: System
-    description: Health and readiness probes (implemented in Phase 2+)
+    description: Health and readiness probes
   - name: Auth
-    description: Authentication, MFA simulation, token rotation (Phase 2)
+    description: Registration, login, simulated MFA, JWT refresh rotation, and sensitive-action reauth
+  - name: Users
+    description: User profiles, RBAC directory, and Platform Admin role management
+  - name: Audit
+    description: Immutable operational and security audit log queries
   - name: Wallets
     description: Wallets, beneficiaries, and ledger entries (Phase 3)
   - name: Payments
@@ -23,17 +27,119 @@ paths:
   /health:
     get:
       tags: [System]
-      summary: Liveness probe (Phase 2 target)
+      summary: Liveness probe
       responses:
         "200":
           description: Service is alive
   /ready:
     get:
       tags: [System]
-      summary: Readiness probe verifying PostgreSQL and Redis connectivity (Phase 2 target)
+      summary: Readiness probe verifying PostgreSQL and Redis connectivity
       responses:
         "200":
           description: Service dependencies are ready
+        "503":
+          description: One or more dependencies are unavailable
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new synthetic customer account
+      responses:
+        "201":
+          description: Account registered and session tokens issued
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user (or return simulated MFA challenge if MFA is enabled)
+      responses:
+        "200":
+          description: Session tokens issued or MFA challenge returned
+  /auth/mfa/verify:
+    post:
+      tags: [Auth]
+      summary: Verify simulated 6-digit TOTP code for pending MFA challenge
+      responses:
+        "200":
+          description: Session tokens issued
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate refresh token (revokes entire token family on reuse)
+      responses:
+        "200":
+          description: New access and refresh tokens issued
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ BearerAuth: [] }]
+      summary: Revoke refresh token session family
+      responses:
+        "204":
+          description: Logged out
+  /auth/reauth:
+    post:
+      tags: [Auth]
+      security: [{ BearerAuth: [] }]
+      summary: Verify password (and MFA if enabled) to mint a single-use X-Reauth-Token
+      responses:
+        "200":
+          description: Single-use reauthentication token issued
+  /auth/mfa/toggle:
+    post:
+      tags: [Auth]
+      security: [{ BearerAuth: [] }]
+      summary: Enable or disable simulated MFA (requires X-Reauth-Token)
+      responses:
+        "200":
+          description: MFA state updated
+  /users/me:
+    get:
+      tags: [Users]
+      security: [{ BearerAuth: [] }]
+      summary: Retrieve authenticated user and profile
+      responses:
+        "200":
+          description: User record returned
+  /users/me/profile:
+    patch:
+      tags: [Users]
+      security: [{ BearerAuth: [] }]
+      summary: Update authenticated user's profile
+      responses:
+        "200":
+          description: Updated user profile
+  /users:
+    get:
+      tags: [Users]
+      security: [{ BearerAuth: [] }]
+      summary: Paginated staff/admin user directory
+      responses:
+        "200":
+          description: User list returned
+  /users/{userId}:
+    get:
+      tags: [Users]
+      security: [{ BearerAuth: [] }]
+      summary: Retrieve user by ID (self or authorized staff role)
+      responses:
+        "200":
+          description: User returned
+  /users/{userId}/role:
+    patch:
+      tags: [Users]
+      security: [{ BearerAuth: [] }]
+      summary: Update user role or status (PLATFORM_ADMIN + X-Reauth-Token)
+      responses:
+        "200":
+          description: Role and/or status updated
+  /audit-logs:
+    get:
+      tags: [Audit]
+      security: [{ BearerAuth: [] }]
+      summary: Query immutable audit logs (Operations Analyst / Finance Admin / Platform Admin)
+      responses:
+        "200":
+          description: Audit logs returned
 components:
   securitySchemes:
     BearerAuth:

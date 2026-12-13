@@ -1,0 +1,138 @@
+import fs from "node:fs";
+import path from "node:path";
+import cors from "cors";
+import express, { Express, NextFunction, Request, Response } from "express";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yaml";
+import { ApiEnv } from "./config/env";
+import { DbProvider } from "./core/db";
+import { AppLogger } from "./core/logger";
+import { correlationIdMiddleware } from "./middleware/correlationId";
+import { errorHandlerMiddleware, notFoundMiddleware } from "./middleware/errorHandler";
+import { createAuditRouter } from "./modules/audit/audit.routes";
+import { createAuthRouter } from "./modules/auth/auth.routes";
+import { AuthRepository } from "./modules/auth/auth.repository";
+import { AuthService } from "./modules/auth/auth.service";
+import { TokenService } from "./modules/auth/token.service";
+import { createUsersRouter } from "./modules/users/users.routes";
+import { UsersService } from "./modules/users/users.service";
+
+export interface AppDependencies {
+  env: ApiEnv;
+  logger: AppLogger;
+  authRepo: AuthRepository;
+  checkDatabaseReady: () => Promise<boolean>;
+  checkRedisReady: () => Promise<boolean>;
+}
+
+export function createApp(deps: AppDependencies): Express {
+  const app = express();
+  const { env, logger, authRepo } = deps;
+
+  app.disable("x-powered-by");
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGIN.split(",").map((s) => s.trim()),
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: "1mb" }));
+  app.use(correlationIdMiddleware(logger));
+
+  const globalLimiter = rateLimit({
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    max: env.NODE_ENV === "test" ? 1000 : env.RATE_LIMIT_MAX_REQUESTS,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req: Request, res: Response) => {
+      res.status(429).json({
+        error: {
+          code: "RATE_LIMIT_EXCEEDED",
+          message: "Too many requests, please retry later",
+          correlationId: req.correlationId ?? "unknown",
+          timestamp: new Date().toISOString(),
+        },
+      });
+    },
+  });
+
+  const authLimiter = rateLimit({
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    max: env.NODE_ENV === "test" ? 500 : env.AUTH_RATE_LIMIT_MAX,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req: Request, res: Response) => {
+      res.status(429).json({
+        error: {
+          code: "AUTH_RATE_LIMIT_EXCEEDED",
+          message: "Too many authentication attempts, please wait",
+          correlationId: req.correlationId ?? "unknown",
+          timestamp: new Date().toISOString(),
+        },
+      });
+    },
+  });
+
+  app.use(globalLimiter);
+
+  const tokenService = new TokenService(env);
+  const authService = new AuthService(authRepo, tokenService, env);
+  const usersService = new UsersService(authRepo);
+
+  const v1 = express.Router();
+
+  v1.get("/health", (_req: Request, res: Response) => {
+    res.status(200).json({
+      status: "ok",
+      service: "fincore-api",
+      version: env.API_VERSION,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  v1.get("/ready", async (_req: Request, res: Response) => {
+    const [dbReady, redisReady] = await Promise.all([
+      deps.checkDatabaseReady(),
+      deps.checkRedisReady(),
+    ]);
+    const ready = dbReady && redisReady;
+    res.status(ready ? 200 : 503).json({
+      status: ready ? "ready" : "degraded",
+      checks: {
+        postgres: dbReady ? "up" : "down",
+        redis: redisReady ? "up" : "down",
+      },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Swagger / OpenAPI UI
+  const openApiPath = path.resolve(__dirname, "../../../docs/api/openapi.yaml");
+  if (fs.existsSync(openApiPath)) {
+    const spec = YAML.parse(fs.readFileSync(openApiPath, "utf8"));
+    v1.use("/docs", swaggerUi.serve, swaggerUi.setup(spec));
+  }
+
+  v1.use(
+    "/auth",
+    createAuthRouter(authService, tokenService, (req: Request, res: Response, next: NextFunction) =>
+      authLimiter(req, res, next)
+    )
+  );
+  v1.use("/users", createUsersRouter(usersService, authService, tokenService));
+  v1.use("/audit-logs", createAuditRouter(authRepo, tokenService));
+
+  app.use(`/api/${env.API_VERSION}`, v1);
+
+  app.use(notFoundMiddleware);
+  app.use(errorHandlerMiddleware(logger));
+
+  return app;
+}
+
+export function createPgHealthCheck(db: DbProvider) {
+  return () => db.ping();
+}
